@@ -93,6 +93,37 @@ const v=$('vid');
 v.src='garden.mp4'; v.hidden=false; v.muted=true; v.playsInline=true; v.preload='auto';
 document.querySelector('.quality').remove();
 let opened=false,tl=null,qt=null,n=0,down=null;
+const R=(a=1,b=0)=>b+Math.random()*(a-b),lowEnd=(navigator.deviceMemory||8)<=4;let ac,vol,on=false;
+const parts=[];let next=0,at=0;
+const RATE=lowEnd?22050:32000,beat=.78,LOOP=16*3*beat;
+/* the whole waltz is recorded once while loading, so playback costs the phone almost nothing */
+function record(part){const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(2,Math.ceil((LOOP/4+5)*RATE),RATE),comp=oc.createDynamicsCompressor(),hall=oc.createConvolver(),wet=oc.createGain(),dry=oc.createGain();
+ const ir=oc.createBuffer(2,RATE*2,RATE);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=R(1,-1)*Math.pow(1-i/d.length,3)}
+ comp.connect(oc.destination);hall.buffer=ir;wet.gain.value=.35;hall.connect(wet);wet.connect(comp);dry.connect(comp);dry.connect(hall);
+ const ac=oc;
+ const hz=m=>440*Math.pow(2,(m-69)/12);
+ const piano=(m,t,len,g)=>{const lp=ac.createBiquadFilter(),e=ac.createGain();lp.frequency.setValueAtTime(hz(m)*6,t);lp.frequency.exponentialRampToValueAtTime(hz(m)*1.5,t+len);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.012);e.gain.setTargetAtTime(0,t+.012,len/4);lp.connect(e);e.connect(dry);
+  [[1,1,'triangle'],[2.001,.22,'sine'],[3.003,.07,'sine']].forEach(([h,a,type])=>{const o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.value=hz(m)*h;v.gain.value=a;o.connect(v);v.connect(lp);o.start(t);o.stop(t+len)})};
+ const strings=(m,t,len)=>{const e=ac.createGain();e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.014,t+len*.4);e.gain.linearRampToValueAtTime(0,t+len+.8);e.connect(dry);for(const d of[-6,6]){const o=ac.createOscillator();o.type='triangle';o.frequency.value=hz(m);o.detune.value=d;o.connect(e);o.start(t);o.stop(t+len+.9)}};
+ /* original slow waltz in D: bass, chord, melody (note, beat) */
+ const song=[[38,[57,61,66],[[78,0],[81,2]]],[35,[57,62,66],[[78,0],[74,2]]],[43,[59,62,66],[[76,0],[78,1],[79,2]]],[45,[57,61,64],[[76,0]]],
+  [42,[57,61,64],[[73,0],[76,2]]],[35,[57,62,66],[[81,0],[78,2]]],[40,[55,59,62],[[79,0],[78,1],[74,2]]],[45,[55,62,64],[[76,0],[73,2]]],
+  [43,[59,62,66],[[83,0],[81,2]]],[45,[57,61,64],[[81,0],[76,2]]],[42,[57,61,64],[[78,0],[81,1],[85,2]]],[35,[57,62,66],[[83,0]]],
+  [40,[55,59,62],[[79,0],[83,2]]],[45,[55,61,64],[[81,0],[79,1],[76,2]]],[38,[57,61,66],[[78,0]]],[38,[57,62,66],[[74,0]]]];
+ for(let bar=part*4;bar<part*4+4;bar++){const [b,c,m]=song[bar],t=(bar-part*4)*beat*3;piano(b,t,3,.16);c.forEach((n,i)=>{strings(n,t,beat*3);piano(n,t+beat+i*.025,1.8,.035);piano(n,t+beat*2+i*.025,1.6,.028)});
+  m.forEach(([n,at])=>piano(n,t+beat*at+R(.02),3.2,.13));if(bar%4==3)piano(c[2]+24,t+beat*2.5,2.5,.025)}
+ return new Promise(done=>{oc.oncomplete=e=>done(e.renderedBuffer);oc.startRendering()})}
+function play(){if(!ac||!on||!parts[next%4])return;
+ while(at<ac.currentTime+12&&parts[next%4]){const n=ac.createBufferSource();n.buffer=parts[next%4];n.connect(vol);at=Math.max(at,ac.currentTime+.08);n.start(at);at+=LOOP/4;next++}}
+setInterval(play,1000);
+const music=record(0).then(b=>{parts[0]=b;play();(async()=>{for(let i=1;i<4;i++){parts[i]=await record(i);play()}})().catch(e=>console.warn('music',e))}).catch(e=>console.warn('music',e));
+function sound(v){try{if(!ac){if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});vol=ac.createGain();vol.gain.value=0;vol.connect(ac.destination)}
+ ac.resume();on=v;vol.gain.setTargetAtTime(v?.8:0,ac.currentTime,.4);play();$('snd').textContent=v?'Sound on':'Sound off'}catch(e){}}
+$('snd').onclick=()=>sound(!on);
+function enterFullscreen(){const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen){e.requestFullscreen().catch(()=>{});}}
+$('full').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():enterFullscreen()}catch(x){}};
+document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen'});
+
 const Q=['You make ordinary days feel like spring.','I would choose you again, in every season.','Your laugh is my favourite sound.','Home is wherever you are.','You are the calm in my loudest days.','I still get happy when your name appears.','Thank you for being gentle with my heart.','Every road I like leads back to you.','You are my favourite hello.','With you, even silence feels full.','I hope 2027 is as kind to you as you are to me.','If I had one more wish, I would spend it on your smile.','You grew something beautiful in me.','I am proud of you, always.','My best memories have you in them.','Stay. There is so much more I want to see with you.','You are worth every slow and patient thing.','Somewhere in me, it is always you.','The moon is lovely, but I keep looking for you.','Mynall, you are my favourite flower.'];
 function fit(){const l=$('love');l.style.fontSize='';if(l.scrollWidth>l.clientWidth)l.style.fontSize=(parseFloat(getComputedStyle(l).fontSize)*l.clientWidth/l.scrollWidth*.96)+'px'}
 function buildStory(){
@@ -108,14 +139,14 @@ function buildStory(){
  .fromTo('#yr',{opacity:0,y:0},{opacity:1,duration:.5,immediateRender:false},16.4)
  .to('#yr',{opacity:0,y:-30,filter:'blur(9px)',duration:2},17.3);
 }
-function start(){buildStory();v.currentTime=0;v.muted=false;v.volume=1;const p=v.play();if(p)p.catch(()=>{$('snd').textContent='Tap for sound';$('line').textContent='Tap Sound on to hear the music';gsap.to('#line',{autoAlpha:1,duration:.3})})}
+function start(){buildStory();v.currentTime=0;v.muted=true;const p=v.play();if(p)p.catch(()=>{$('line').textContent='Tap to play the garden';gsap.to('#line',{autoAlpha:1,duration:.3})});sound(true)}
 v.addEventListener('timeupdate',()=>{if(tl)tl.time(Math.min(v.currentTime,tl.duration()),false)});
 v.addEventListener('error',()=>{$('load').querySelector('h1').textContent='Garden video not found';$('golabel').textContent='Put garden.mp4 beside index.html';$('go').disabled=true});
 function fullscreen(){const e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen?.();else e.requestFullscreen?.().catch(()=>{})}
 $('full').onclick=fullscreen;
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen';fit()});
-$('snd').textContent='Sound on';
-$('snd').onclick=()=>{v.muted=!v.muted;$('snd').textContent=v.muted?'Sound off':'Sound on';if(!v.muted){const p=v.play();if(p)p.catch(()=>{$('snd').textContent='Tap again for sound'})}};
+$('snd').textContent='Sound off';
+$('snd').onclick=()=>sound(!on);
 $('again').onclick=()=>{if(opened)start()};
 function ready(){$('load').style.setProperty('--p',1);$('go').disabled=false;$('golabel').textContent='Tap the key to open our heart'}
 v.addEventListener('canplay',ready,{once:true});setTimeout(()=>{if(v.readyState>=2)ready()},8000);
