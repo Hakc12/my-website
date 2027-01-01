@@ -368,8 +368,7 @@ function pick(px,py){let best=44,hit=null;const cz=cam.position.z;picks.forEach(
  q.textContent=Q[hit%Q.length];q.style.left=Math.max(140,Math.min(innerWidth-140,px))+'px';q.style.top=Math.max(150,py)+'px';q.style.opacity=1;qt=setTimeout(()=>q.style.opacity=0,4500)}
 addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
 
-$('pickb').onclick=()=>{$('q').style.opacity=0;tl&&tl.kill();gsap.set(['#end','#ny','#yr'],{autoAlpha:0});gsap.set('#flash',{opacity:0});S.cut=0;$('line').textContent='Tap any flower.';gsap.to('#line',{opacity:1,duration:.8});gsap.to('#line',{opacity:0,delay:3,duration:1});
- gsap.to(S,{x:0,y:2.3,pitch:-.16,yaw:0,fov:-4,d:0,moon:0,face:0,duration:1.6,ease:'sine.inOut'})};
+
 let mx=0,my=0,lx=0,ly=0,fov=0,drag;
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1}else if(drag){mx=Math.max(-1,Math.min(1,mx-(e.clientX-drag[0])/innerWidth*2));my=Math.max(-1,Math.min(1,my-(e.clientY-drag[1])/innerHeight*2));drag=[e.clientX,e.clientY]}});
 addEventListener('pointerdown',e=>drag=[e.clientX,e.clientY]);addEventListener('pointerup',()=>drag=null);
